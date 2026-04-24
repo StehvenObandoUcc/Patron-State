@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LockerFlow - Sistema Inteligente</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #3b82f6; --primary-hover: #2563eb;
+            --secondary: #10b981; --secondary-hover: #059669;
+            --dark: #1e293b; --bg: #f8fafc;
+            --card: #ffffff; --text-main: #334155; --text-muted: #64748b;
+            --danger: #ef4444; --warning: #f59e0b;
+            --shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            --radius: 16px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg); color: var(--text-main); padding: 2rem; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 3rem; }
+        h1 { color: var(--dark); font-size: 2.5rem; font-weight: 700; letter-spacing: -0.025em; }
+        h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 1.5rem; color: var(--dark); }
+        
+        .grid-layout { display: grid; grid-template-columns: 1fr 1.5fr; gap: 2rem; }
+        
+        .card { background: var(--card); border-radius: var(--radius); padding: 2rem; box-shadow: var(--shadow); position: relative; overflow: hidden; margin-bottom: 2rem; border-top: 4px solid var(--text-muted); }
+        .card.users { border-top-color: #8b5cf6; }
+        .card.courier { border-top-color: var(--primary); }
+        .card.recipient { border-top-color: var(--secondary); }
+        .card.lockers { border-top-color: var(--dark); }
+        .card.admin { border-top-color: #ec4899; }
+
+        .form-group { margin-bottom: 1.25rem; }
+        label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-main); }
+        input, select { width: 100%; padding: 0.75rem 1rem; border: 1px solid #e2e8f0; border-radius: 8px; font-family: inherit; font-size: 0.95rem; background: #f8fafc; transition: all 0.2s; }
+        input:focus, select:focus { outline: none; border-color: var(--primary); background: #ffffff; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+        
+        button { width: 100%; padding: 0.75rem 1.5rem; background-color: var(--primary); color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        button:hover { background-color: var(--primary-hover); transform: translateY(-1px); }
+        button:active { transform: translateY(0); }
+        button.btn-secondary { background-color: var(--secondary); }
+        button.btn-secondary:hover { background-color: var(--secondary-hover); }
+
+        .lockers-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+        .locker { border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; background: #ffffff; box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1); transition: transform 0.2s; position: relative; cursor: pointer; }
+        .locker:hover { transform: translateY(-2px); box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); }
+        
+        .locker.Vacío { border-left: 5px solid var(--text-muted); cursor: default;}
+        .locker.Reservado { border-left: 5px solid var(--warning); background-color: #fffbeb; cursor: default;}
+        .locker.Ocupado { border-left: 5px solid var(--secondary); background-color: #f0fdf4; }
+        .locker.Dañado { border-left: 5px solid var(--danger); background-color: #fef2f2; cursor: default;}
+
+        .locker-id { font-weight: 700; font-size: 1.25rem; color: var(--dark); transition: opacity 0.2s;}
+        .locker-status { font-size: 0.875rem; font-weight: 600; padding: 0.25rem 0.5rem; border-radius: 4px; display: inline-block; margin: 0.5rem 0; background: #e2e8f0; }
+        .locker.Reservado .locker-status { background: #fef3c7; color: #b45309; }
+        .locker.Ocupado .locker-status { background: #dcfce7; color: #166534; }
+        .locker-parcel { font-size: 0.85rem; color: var(--text-muted); word-break: break-all; margin-top: 0.5rem; }
+
+        .alert { padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; display: none; font-weight: 500; font-size: 0.9rem; }
+        .alert.success { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; display: block; }
+        .alert.error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; display: block; }
+        
+        .user-tag { display: inline-flex; align-items: center; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; margin-right: 0.5rem; margin-bottom: 0.5rem; }
+        .bg-courier { background: #dbeafe; color: #1e40af; }
+        .bg-recipient { background: #dcfce7; color: #166534; }
+        .btn-del-user { margin-left: 6px; color: inherit; cursor: pointer; opacity: 0.7; border:none; background:transparent; font-weight:bold; }
+        .btn-del-user:hover { opacity: 1; }
+        
+        .users-list { display: flex; flex-wrap: wrap; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #e2e8f0; }
+        .users-list p { width: 100%; font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 500; }
+        
+        .token-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+            border-radius: 12px;
+            backdrop-filter: blur(2px);
+            z-index: 5;
+        }
+        
+        /* CLICK REVEAL instead of hover reveal */
+        .locker.revealed .token-overlay {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .token-text {
+            color: #4338ca;
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            margin-top: 0.5rem;
+        }
+        
+        .token-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .btn-delete-locker {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #f1f5f9;
+            color: var(--danger);
+            border: none;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            transition: all 0.2s;
+            z-index: 10;
+        }
+        .btn-delete-locker:hover { background: #fee2e2; transform: scale(1.1); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>LockerFlow</h1>
+        <p style="color: var(--text-muted); margin-top: 0.5rem;">Plataforma Inteligente de Última Milla</p>
+    </header>
+
+    <div class="grid-layout">
+        
+        <div class="left-col">
+            <!-- ADMIN: CREATE USER -->
+            <div class="card users">
+                <h2>1. Crear Usuario Real</h2>
+                <div id="alert-user" class="alert"></div>
+                <form id="form-user" onsubmit="event.preventDefault(); createUser();">
+                    <div class="form-group">
+                        <label>ID Usuario</label>
+                        <input type="text" id="newUserId" placeholder="Ej: U-123" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Nombre</label>
+                        <input type="text" id="newUserName" placeholder="Nombre completo" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Rol</label>
+                        <select id="newUserRole">
+                            <option value="COURIER">Mensajero (Courier)</option>
+                            <option value="RECIPIENT">Cliente (Recipient)</option>
+                        </select>
+                    </div>
+                    <button type="submit">Agregar Usuario</button>
+                </form>
+                
+                <div class="users-list">
+                    <p>Usuarios Registrados Actuales:</p>
+                    <div id="usersContainer"></div>
+                </div>
+            </div>
+
+            <!-- COURIER ACTIONS -->
+            <div class="card courier">
+                <h2>2. Mensajero: Depositar (COURIER)</h2>
+                <div id="alert-deposit" class="alert"></div>
+                <form id="form-deposit" onsubmit="event.preventDefault(); processDeposit();">
+                    <div class="form-group">
+                        <label>Seleccionar su Usuario (Courier)</label>
+                        <select id="courierSelect" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Seleccionar Casillero (Vacío)</label>
+                        <select id="depositLockerSelect" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Tracking ID del Paquete</label>
+                        <input type="text" id="trackingId" placeholder="TRK-98765" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Nombre del Destinatario final</label>
+                        <input type="text" id="recipientName" placeholder="Juan Perez" required>
+                    </div>
+                    <button type="submit">Reservar y Depositar en Casillero</button>
+                </form>
+            </div>
+
+            <!-- RECIPIENT ACTIONS -->
+            <div class="card recipient">
+                <h2>3. Cliente: Retirar (RECIPIENT)</h2>
+                <div id="alert-withdraw" class="alert"></div>
+                <form id="form-withdraw" onsubmit="event.preventDefault(); processWithdrawal();">
+                    <div class="form-group">
+                        <label>Seleccionar su Usuario (Cliente)</label>
+                        <select id="recipientSelect" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label>ID del Casillero</label>
+                        <input type="text" id="withdrawLockerId" placeholder="Ej: LK-001" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Token Secreto (Haga clic en el casillero ocupado para verlo)</label>
+                        <input type="text" id="withdrawToken" placeholder="Código exacto de 5 letras..." required>
+                    </div>
+                    <button type="submit" class="btn-secondary">Validar Token y Retirar</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="right-col">
+            <!-- ADMIN LOCKERS -->
+            <div class="card admin" style="margin-bottom: 2rem;">
+                <h2>Administrar Casilleros Físicos</h2>
+                <div id="alert-admin" class="alert"></div>
+                <form id="form-admin" onsubmit="event.preventDefault(); addLocker();" style="display:flex; gap:10px;">
+                    <input type="text" id="newLockerId" placeholder="ID (Dejar vacío para auto-generar)" style="flex:1;">
+                    <button type="submit" style="width: auto;">Añadir Estructura</button>
+                </form>
+            </div>
+            
+            <!-- DASHBOARD -->
+            <div class="card lockers" style="position: sticky; top: 2rem;">
+                <h2>Monitoreo Físico de Casilleros</h2>
+                <p style="font-size:0.875rem; color:var(--text-muted); margin-bottom: 1rem;">
+                    * Haz <strong>clic sobre un casillero ocupado</strong> para revelar interactiva y visualmente el 'Token Secreto'.
+                </p>
+                <div id="lockersContainer" class="lockers-grid">
+                    Cargando estado...
+                </div>
+            </div>
+        </div>
+        
+    </div>
+</div>
+
+<script>
+    function showAlert(id, type, message) {
+        const el = document.getElementById(id);
+        el.className = 'alert ' + type;
+        el.textContent = message;
+        setTimeout(() => { el.style.display = 'none'; }, 6000);
+    }
+
+    async function fetchData() {
+        try {
+            await loadLockers();
+            await loadUsers();
+        } catch (e) { console.error('Error', e); }
+    }
+
+    async function addLocker() {
+        const params = new URLSearchParams();
+        params.append('lockerId', document.getElementById('newLockerId').value);
+        const res = await fetch('/api/lockers/add', { method: 'POST', body: params });
+        if(res.ok) {
+            document.getElementById('form-admin').reset();
+            loadLockers();
+        } else {
+            const err = await res.json();
+            showAlert('alert-admin', 'error', err.error);
+        }
+    }
+
+    async function deleteLocker(lockerId) {
+        event.stopPropagation();
+        if(!confirm('¿Seguro de remover el casillero ' + lockerId + '? (Debe estar vacío)')) return;
+        const params = new URLSearchParams();
+        params.append('lockerId', lockerId);
+        const res = await fetch('/api/lockers/delete', { method: 'POST', body: params });
+        if(res.ok) {
+            loadLockers();
+        } else {
+            const err = await res.json();
+            alert('Error: ' + err.error);
+        }
+    }
+    
+    function toggleToken(el) {
+        if(el.classList.contains('Ocupado')) { // Only show token for occupied lockers
+            el.classList.toggle('revealed');
+        }
+    }
+
+    async function loadLockers() {
+        const res = await fetch('/api/lockers');
+        const lockers = await res.json();
+        
+        // Populate deposit options: we update the select box without losing value if possible
+        const dSelect = document.getElementById('depositLockerSelect');
+        const oldVal = dSelect.value;
+        dSelect.innerHTML = '';
+        let hasEmpty = false;
+
+        const container = document.getElementById('lockersContainer');
+        const stateSet = new Set([...document.querySelectorAll('.locker.revealed')].map(l => l.dataset.id));
+        
+        container.innerHTML = '';
+        lockers.forEach(l => {
+            // Update Dashboard UI
+            const revealStr = stateSet.has(l.id) ? 'revealed' : '';
+            const clickTokenReveal = l.token ? 
+                `<div class="token-overlay">
+                    <span class="token-label">Token Secreto:</span>
+                    <span class="token-text">${l.token}</span>
+                 </div>` : '';
+            
+            container.innerHTML += `
+                <div class="locker ${l.status} ${revealStr}" data-id="${l.id}" onclick="toggleToken(this)">
+                    <button class="btn-delete-locker" onclick="deleteLocker('${l.id}')" title="Remover Estructura">×</button>
+                    ${clickTokenReveal}
+                    <div class="locker-id">${l.id}</div>
+                    <div class="locker-status">${l.status}</div>
+                    ${l.parcel ? `<div class="locker-parcel">📦 ${l.parcel}</div>` : ''}
+                </div>
+            `;
+            
+            // Populate select box if it's empty
+            if (l.status === 'Vacío') {
+                dSelect.innerHTML += `<option value="${l.id}">${l.id}</option>`;
+                hasEmpty = true;
+            }
+        });
+        
+        if(!hasEmpty) dSelect.innerHTML = `<option value="">(No hay vacíos)</option>`;
+        else if(oldVal) dSelect.value = oldVal;
+    }
+
+    async function loadUsers() {
+        const res = await fetch('/api/users');
+        const users = await res.json();
+        
+        const cSelect = document.getElementById('courierSelect');
+        const rSelect = document.getElementById('recipientSelect');
+        const uCont = document.getElementById('usersContainer');
+        
+        const oldC = cSelect.value;
+        const oldR = rSelect.value;
+        
+        cSelect.innerHTML = '';
+        rSelect.innerHTML = '';
+        uCont.innerHTML = '';
+
+        users.forEach(u => {
+            const isCourier = u.role === 'COURIER';
+            uCont.innerHTML += `<div class="user-tag ${isCourier ? 'bg-courier': 'bg-recipient'}">
+                                    ${u.name} (${u.role}) 
+                                    <button class="btn-del-user" onclick="deleteUser('${u.id}')">&times;</button>
+                                </div>`;
+            
+            if(isCourier) cSelect.innerHTML += `<option value="${u.id}">${u.name}</option>`;
+            else rSelect.innerHTML += `<option value="${u.id}">${u.name}</option>`;
+        });
+        
+        if (oldC) cSelect.value = oldC;
+        if (oldR) rSelect.value = oldR;
+    }
+
+    async function createUser() {
+        const params = new URLSearchParams();
+        params.append('id', document.getElementById('newUserId').value);
+        params.append('name', document.getElementById('newUserName').value);
+        params.append('role', document.getElementById('newUserRole').value);
+
+        const res = await fetch('/api/users', { method: 'POST', body: params });
+        if(res.ok) {
+            showAlert('alert-user', 'success', 'Usuario creado correctamente.');
+            document.getElementById('form-user').reset();
+            loadUsers();
+        } else {
+            const err = await res.json();
+            showAlert('alert-user', 'error', err.error);
+        }
+    }
+    
+    async function deleteUser(userId) {
+        if(!confirm('¿Seguro de remover este usuario?')) return;
+        const params = new URLSearchParams();
+        params.append('userId', userId);
+        const res = await fetch('/api/users/delete', { method: 'POST', body: params });
+        if(res.ok) {
+            loadUsers();
+        } else {
+            const err = await res.json();
+            alert('Error al borrar usuario: ' + err.error);
+        }
+    }
+
+    async function processDeposit() {
+        const courierId = document.getElementById('courierSelect').value;
+        const lockerId = document.getElementById('depositLockerSelect').value;
+        
+        if(!courierId) return showAlert('alert-deposit', 'error', 'No hay mensajeros. Cree uno primero.');
+        if(!lockerId) return showAlert('alert-deposit', 'error', 'No hay casilleros. Cree uno primero.');
+        
+        // 1. Book specific locker
+        let bRes = await fetch('/api/book', { method: 'POST', body: new URLSearchParams({userId: courierId, lockerId: lockerId}) });
+        if(!bRes.ok) {
+            const err = await bRes.json();
+            return showAlert('alert-deposit', 'error', err.error || 'No hay vacíos disponibles');
+        }
+
+        // 2. Deposit the parcel
+        const pParams = new URLSearchParams();
+        pParams.append('userId', courierId);
+        pParams.append('lockerId', lockerId);
+        pParams.append('trackingId', document.getElementById('trackingId').value);
+        pParams.append('recipientName', document.getElementById('recipientName').value);
+
+        const dRes = await fetch('/api/deposit', { method: 'POST', body: pParams });
+        if(dRes.ok) {
+            showAlert('alert-deposit', 'success', `¡Éxito! Depositado en casillero ${lockerId}. HAZ CLIC en el casillero ocupado para relevar Tokens de Retiro.`);
+            document.getElementById('form-deposit').reset();
+            loadLockers(); // Immediate refresh
+        } else {
+            const err = await dRes.json();
+            showAlert('alert-deposit', 'error', err.error);
+        }
+    }
+
+    async function processWithdrawal() {
+        const recipientId = document.getElementById('recipientSelect').value;
+        if(!recipientId) return showAlert('alert-withdraw', 'error', 'No hay clientes. Cree uno primero.');
+
+        const params = new URLSearchParams();
+        params.append('userId', recipientId);
+        params.append('lockerId', document.getElementById('withdrawLockerId').value);
+        params.append('token', document.getElementById('withdrawToken').value);
+
+        const res = await fetch('/api/withdraw', { method: 'POST', body: params });
+        if(res.ok) {
+            showAlert('alert-withdraw', 'success', '¡Paquete retirado existosamente! Casillero libre.');
+            document.getElementById('form-withdraw').reset();
+            loadLockers();
+        } else {
+            const err = await res.json();
+            showAlert('alert-withdraw', 'error', err.error);
+        }
+    }
+
+    setInterval(loadLockers, 3000);
+    window.onload = fetchData;
+</script>
+
+</body>
+</html>
